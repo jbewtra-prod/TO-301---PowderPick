@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowderPick</title>
+<meta name="claude:search" content="PowderPick is an Ikon Pass ski-trip planner. A skier sets trip length, budget, skier type and the El Niño outlook, and the page forecasts snow and crowds at each resort, then ranks trips with a payoff table using expected value, maximax, maximin and minimax regret. A season planner picks the best set of trips under a budget. Styled like a trail map and lift ticket.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trail-map planning tool: crisp, confident, a little outdoorsy, numbers first.
+   IDEA: a resort trail map + lift ticket; the recommendation is printed like a ticket.
+   PICTURE: the live tool itself; ticket result beside the inputs, payoff table and El Niño chart below.
+   COLOUR and TYPE: snow white, alpine blue fields, ski-patrol red accent; Barlow Condensed signage + Barlow.
+   LAYOUT: blue header band with tabs; controls column + large result; full-width table and figure bands. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0b1220);--card:light-dark(#fff,#111a2c);--ink:light-dark(#0d1b2a,#e8eef7);--mute:light-dark(#5a6b80,#9aabc2);--line:light-dark(#dbe3ee,#24324a);--blue:light-dark(#1747c9,#5b8cff);--deep:#0f2f8f;--red:#e0313f;--soft:light-dark(#eaf0fb,#17233b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:.01em}
+h2{font-size:32px;margin:0 0 6px;text-wrap:balance}h3{font-size:22px;margin:0 0 8px}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.mute{color:var(--mute)}.small{font-size:14px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sim{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(160deg,#1747c9,#0f2f8f 70%);color:#fff;position:relative;overflow:hidden}
+header .band{padding-bottom:0}
+.brand{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+.brand h1{font-size:clamp(40px,6vw,56px);margin:0;font-weight:800}
+.brand p{margin:0 0 6px;font-size:18px;opacity:.9}
+.ridge{position:absolute;right:0;bottom:0;width:min(640px,70%);height:150px;opacity:.9}
+nav{display:flex;gap:4px;margin-top:24px;flex-wrap:wrap;position:relative;z-index:1}
+nav a{color:#fff;text-decoration:none;font-family:"Barlow Condensed";font-weight:700;font-size:19px;padding:10px 16px;border-radius:10px 10px 0 0;min-height:44px;display:flex;align-items:center;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+  <svg class="ridge" viewBox="0 0 640 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <path d="M0 150 L120 70 L170 100 L260 20 L330 85 L380 55 L470 120 L540 60 L640 110 L640 150Z" fill="#fff" opacity=".12"/>
+    <path d="M60 150 L200 60 L250 90 L330 35 L420 110 L500 75 L640 140 L640 150Z" fill="#fff" opacity=".18"/>
+    <path d="M260 20 L285 42 L272 40 L262 50 L250 38 L240 42Z M330 35 L350 52 L338 50 L330 58 L320 49Z" fill="#fff" opacity=".7"/>
+    <path d="M300 150 C330 120 300 105 340 85 C370 70 350 60 390 50" stroke="#e0313f" stroke-width="3" fill="none" stroke-dasharray="6 5"/>
+  </svg>
+  <div class="band"><div class="wrap">
+    <div class="brand"><h1>PowderPick</h1><p>Which Ikon Pass trip is actually worth it this winter?</p></div>
+    <nav aria-label="Sections">
+      <a href="#plan" data-view="plan">Plan a trip</a>
+      <a href="#season" data-view="season">Season planner</a>
+      <a href="#model" data-view="model">How the model works</a>
+      <a href="#about" data-view="about">About</a>
+    </nav>
+  </div></div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.ctl label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+.ctl label:first-of-type{margin-top:0}
+.ctl select,.ctl input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
+.ctl input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.val{float:right;font-weight:700;color:var(--blue)}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:14px}.chk label{font-weight:400;margin:0;display:flex;gap:6px;align-items:center;min-height:32px}
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) 150px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ticket .main{padding:22px 24px;border-right:2px dashed var(--line)}
+.ticket .stub{background:var(--red);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.ticket .stub b{font-family:"Barlow Condensed";font-size:clamp(34px,5vw,46px);line-height:1}
+.ticket .k{font-size:13px;text-transform:none;color:var(--mute);font-weight:600}
+.ticket h2{font-size:clamp(36px,5vw,52px);margin:2px 0 2px;font-weight:800}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px}.facts div{font-size:14px}.facts b{display:block;font-size:20px}
+.pbar{display:flex;height:28px;border-radius:8px;overflow:hidden;margin-top:14px;font-size:13px;font-weight:600}
+.pbar span{display:flex;align-items:center;justify-content:center;color:#fff;white-space:nowrap;overflow:hidden}
+@media(max-width:600px){.ticket{grid-template-columns:1fr}.ticket .main{border-right:0;border-bottom:2px dashed var(--line)}}
+.crit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:700px){.crit{grid-template-columns:1fr 1fr}}
+.crit .card{padding:14px}.crit .card b{display:block;font-family:"Barlow Condensed";font-size:21px;line-height:1.1}
+.crit .card .t{font-size:13px;color:var(--mute);font-weight:600}
+.note{margin-top:16px;padding:14px 16px;border-left:4px solid var(--red);background:var(--soft);border-radius:0 10px 10px 0}
+</style>
+<main>
+<section id="v-plan" class="view band"><div class="wrap grid">
+  <form class="card ctl" id="ctl" onsubmit="return false">
+    <label for="profile">Skier type</label>
+    <select id="profile"><option value="expert">Expert / powder chaser</option><option value="advanced">Advanced all-mountain</option><option value="intermediate">Intermediate / groomers</option></select>
+    <label for="days">Ski days <span class="val" id="daysV"></span></label>
+    <input type="range" id="days" min="3" max="7" value="4">
+    <div class="row2">
+      <div><label for="from">Earliest start</label><select id="from"></select></div>
+      <div><label for="to">Latest start</label><select id="to"></select></div>
+    </div>
+    <div class="hint">Trips start on Thursdays, flying or driving from Detroit (DTW).</div>
+    <label for="budget">Cash budget per person <span class="val" id="budgetV"></span></label>
+    <input type="range" id="budget" min="300" max="3000" step="50" value="1500">
+    <label for="oni">El Niño index (ONI) <span class="val" id="oniV"></span></label>
+    <input type="range" id="oni" min="-2" max="3" step="0.1" value="2.5">
+    <div class="hint">NOAA expects a very strong El Niño this winter, about +2 or higher. Negative values mean La Niña.</div>
+    <details><summary>More settings</summary>
+      <label for="dayValue">What a typical ski day is worth to you <span class="val" id="dayValueV"></span></label>
+      <input type="range" id="dayValue" min="150" max="800" step="25" value="400">
+      <div class="row2">
+        <div><label for="group">Group size</label><input type="number" id="group" min="1" max="8" value="4"></div>
+        <div><label for="timeValue">Travel time, $/hr</label><input type="number" id="timeValue" min="0" max="100" value="10"></div>
+      </div>
+      <label>Leave out resorts</label><div class="chk" id="excl"></div>
+    </details>
+  </form>
+
+  <div>
+    <div id="ticket"></div>
+    <div class="crit" id="crit"></div>
+    <div class="note small" id="ensoNote"></div>
+  </div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tr.sel{background:var(--soft);box-shadow:inset 4px 0 var(--red)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--blue);color:#fff;margin:2px 4px 0 0}
+.neg{color:var(--red)}
+.detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:800px){.detail{grid-template-columns:1fr}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+</style>
+<section id="v-plan2" class="view band" style="padding-top:0"><div class="wrap">
+  <div class="card">
+    <h3>Payoff table: top trips by expected value</h3>
+    <p class="mute small" style="margin-top:0">Net value per person in dollars (what the ski days are worth to you minus cash and travel-time cost) under each snow scenario. Click a row for its forecast and costs. <span class="sim">Simulated data</span></p>
+    <div class="scroll"><table class="stack" id="tbl"></table></div>
+    <div class="detail" id="detail"></div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h3>How the El Niño outlook changes the answer</h3>
+    <p class="mute small" style="margin-top:0">Expected value of the best date in your window for the leading resorts, as the ONI changes. The red line is your current setting.</p>
+    <div class="fig" id="sens"><svg></svg></div>
+    <div class="legend" id="sensLeg"></div>
+  </div>
+</div></section>
+
+<style>
+.math{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--soft);border-radius:10px;padding:14px 16px;line-height:1.7}
+.trips{display:grid;gap:12px;margin-top:8px}
+.trip{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--card)}
+.trip .d{font-family:"Barlow Condensed";font-weight:800;font-size:26px;line-height:1;color:var(--red)}
+.trip b{font-family:"Barlow Condensed";font-size:22px}
+</style>
+<section id="v-season" class="view band" hidden><div class="wrap grid">
+  <form class="card ctl" onsubmit="return false">
+    <h3>Season settings</h3>
+    <label for="kTrips">Number of trips, at most <span class="val" id="kTripsV"></span></label>
+    <input type="range" id="kTrips" min="1" max="3" value="3">
+    <label for="sBudget">Season cash budget <span class="val" id="sBudgetV"></span></label>
+    <input type="range" id="sBudget" min="500" max="6000" step="100" value="3500">
+    <label for="gap">Minimum weeks between trips <span class="val" id="gapV"></span></label>
+    <input type="range" id="gap" min="1" max="6" value="3">
+    <div class="hint">Skier type, trip length, ONI and other settings come from the Plan a trip tab. The whole season (Dec 17 to Mar 25) is considered.</div>
+  </form>
+  <div>
+    <h2 id="seasonHead">Your best season</h2>
+    <p class="mute" id="seasonSub"></p>
+    <div class="trips" id="trips"></div>
+    <h3 style="margin-top:28px">The integer program being solved</h3>
+    <div class="math">maximize &nbsp;&Sigma;<sub>r,t</sub> EMV<sub>r,t</sub> &middot; x<sub>r,t</sub><br>
+      subject to &nbsp;&Sigma; x<sub>r,t</sub> &le; K &nbsp;&nbsp;(number of trips)<br>
+      &Sigma; cash<sub>r,t</sub> &middot; x<sub>r,t</sub> &le; B &nbsp;&nbsp;(season budget)<br>
+      x<sub>r,t</sub> + x<sub>r',t'</sub> &le; 1 &nbsp;if |t &minus; t'| &lt; gap &nbsp;&nbsp;(no overlapping trips)<br>
+      &Sigma;<sub>t</sub> days &middot; x<sub>r,t</sub> &le; Ikon days<sub>r</sub> &nbsp;&nbsp;(7-day partner resorts)<br>
+      x<sub>r,t</sub> &isin; {0, 1}</div>
+    <p class="small mute">Solved exactly in the browser by branch and bound over every resort and start date with positive expected value (<span id="ipStats"></span>).</p>
+  </div>
+</div></section>
+
+<section id="v-model" class="view band" hidden><div class="wrap">
+  <h2>Stage 1: predict snow and crowds</h2>
+  <p class="mute" style="max-width:70ch">For each resort, two ordinary least squares regressions are fit on 26 seasons of weekly history (2000–01 to 2025–26, 20 weeks each). The El Niño values are real NOAA figures, rounded; the snowfall and crowd histories are <b>simulated</b> stand-ins for data that could be bought or collected (see About).</p>
+  <div class="grid" style="margin-top:16px">
+    <div class="card ctl">
+      <label for="mRes">Resort</label><select id="mRes"></select>
+      <div id="mStats" style="margin-top:16px"></div>
+      <button type="button" id="copyCoef" style="margin-top:16px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer">Copy all coefficients as CSV</button>
+      <div class="hint" id="copyMsg"></div>
+    </div>
+    <div class="card">
+      <h3>Weekly snowfall history and fitted median</h3>
+      <div class="fig" id="scat"><svg></svg></div>
+      <div class="legend" id="scatLeg"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h2>Stage 2: decide</h2>
+    <p style="max-width:75ch">The snow forecast is turned into three states of nature for the storm window (the ski days plus the two days before): <b>Dry</b> (under 6 in.), <b>Normal</b> (6 to 18 in.) and <b>Dump</b> (over 18 in.). Because the regression predicts log(1 + snow) with a normal error, each probability is a normal CDF. For each scenario the tool computes the expected snow inside that bin, the crowd level the crowd regression predicts for it, and a net payoff:</p>
+    <div class="math">payoff = days &times; day value &times; quality(snow) &times; terrain fit &times; (1 &minus; 0.004 &times; crowd) &minus; cash cost &minus; travel hours &times; $/hr</div>
+    <p style="max-width:75ch">It then applies the four Module 1 criteria to every trip in the window that fits the budget: <b>EMV</b> (probability-weighted payoff), <b>maximax</b> (best case), <b>maximin</b> (best worst case) and <b>minimax regret</b> (smallest maximum regret, taking Dry, Normal and Dump as common states across resorts). The season planner adds a Module 3 integer program on top of the EMVs.</p>
+  </div>
+</div></section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.flow div{background:var(--soft);border-radius:12px;padding:12px;font-size:14px}.flow b{display:block;font-family:"Barlow Condensed";font-size:20px;color:var(--blue)}
+@media(max-width:700px){.flow{grid-template-columns:1fr 1fr}}
+</style>
+<section id="v-about" class="view band" hidden><div class="wrap">
+  <h2>Why PowderPick</h2>
+  <p style="max-width:70ch">Ikon Pass holders have dozens of mountains to choose from, but the choice usually comes down to a friend's advice or last year's snow totals. Snow, crowds, flights and lodging all vary by week, and this winter's very strong El Niño shifts the odds between regions. PowderPick puts those pieces into one forecast and one decision for a college skier leaving from Detroit.</p>
+  <div class="flow">
+    <div><b>Inputs</b>Skier type, dates, trip length, budget, El Niño index, group size</div>
+    <div><b>Predict</b>OLS: weekly snow by resort, week and ONI; crowds by holiday and snow</div>
+    <div><b>Decide</b>Payoff table, EMV, maximax, maximin, minimax regret; integer program for a season</div>
+    <div><b>Output</b>Ranked trips with odds of a powder week, crowds and the cost breakdown</div>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>What is real and what is simulated</h3>
+      <table><thead><tr><th>Data</th><th>Status</th></tr></thead><tbody style="cursor:default">
+      <tr><td>El Niño index (ONI) history</td><td>Real (NOAA CPC, rounded)</td></tr>
+      <tr><td>Ikon access (unlimited or 7 days)</td><td>Real, 2026–27 pass, simplified</td></tr>
+      <tr><td>Average annual snowfall, terrain rating</td><td>Approximate public figures</td></tr>
+      <tr><td>Weekly snowfall history</td><td><b>Simulated</b></td></tr>
+      <tr><td>Crowd index history</td><td><b>Simulated</b></td></tr>
+      <tr><td>Airfares, lodging, car rental</td><td><b>Simulated</b> planning estimates</td></tr>
+      </tbody></table></div>
+    <div class="card"><h3>Where the real data would come from</h3>
+      <p class="small"><b>Snowfall:</b> NOAA GHCN-Daily and NRCS SNOTEL stations near each resort (free), or resort snow reports through a provider such as OnTheSnow.<br>
+      <b>Crowds:</b> lift-scan counts from resorts (would need a partnership), Google Popular Times, or state road traffic counts such as CDOT on I-70.<br>
+      <b>Fares and lodging:</b> a flight-search API such as Amadeus or Skyscanner and lodging rate data, which come with usage limits and fees.<br>
+      <b>Seasonal outlook:</b> NOAA CPC's monthly ENSO forecast, free.</p></div>
+  </div>
+  <div class="card" style="margin-top:24px"><h3>Limitations</h3>
+    <ul class="small" style="margin:0;padding-left:20px">
+      <li>Snow and crowd histories are simulated, so the coefficients show how the method works, not true resort behaviour.</li>
+      <li>More than a few weeks out, weather is mostly noise: the model's R² is low, and El Niño only tilts the odds. It is a planning tool for booking weeks ahead, not a 5-day forecast.</li>
+      <li>Snow at different resorts is treated as independent; minimax regret treats Dry, Normal and Dump as states shared by all resorts, which is a simplification.</li>
+      <li>Prices are fixed estimates with a holiday markup. Real fares change daily with the booking date.</li>
+      <li>The day-value and crowd-penalty weights are judgement calls that the user can change, not fitted values.</li>
+    </ul></div>
+</div></section>
+</main>
+<footer class="band small mute" style="padding-top:0"><div class="wrap">Prototype for TO 301 (Fall 2026). Snow, crowd, fare and lodging data are simulated; check conditions and Ikon Pass access before booking.</div></footer>
+
+<script>
+/*
+ * PowderPick model — TO 301 AI project
+ * Stage 1 (predict): OLS regressions on (simulated) resort history
+ *   - snow:  log(1 + weekly snowfall) ~ week + week^2 + ONI   (one model per resort)
+ *   - crowd: crowd index ~ holiday + weekly snowfall           (one model per resort)
+ * Stage 2 (decide): payoff table over snow scenarios (Dry / Normal / Dump)
+ *   - EMV, maximax, maximin, minimax regret for a single trip
+ *   - integer program (exhaustive branch-and-bound) for a season of trips
+ * Works in the browser (window.PowderPick) and in Node (module.exports).
+ */
+(function (root) {
+  "use strict";
+
+  // ---------------------------------------------------------------- resorts
+  // Annual snowfall and terrain ratings are rough public figures (rounded);
+  // fares, lodging, car and crowd baselines are SIMULATED planning estimates.
+  // ikonDays: 0 = unlimited on full Ikon Pass, 7 = 7-day partner (verify on ikonpass.com)
+  const RESORTS = [
+    { id: "revelstoke", name: "Revelstoke", loc: "BC", region: "Interior BC", annual: 420, expert: 10, ikonDays: 7, mode: "fly", airport: "YLW", fare: 620, hrs: 10, lodge: 75, car: 80, crowd: 30, enso: -0.12, peak: 9, width: 6 },
+    { id: "silverstar", name: "SilverStar", loc: "BC", region: "Interior BC", annual: 275, expert: 6, ikonDays: 7, mode: "fly", airport: "YLW", fare: 620, hrs: 9, lodge: 65, car: 80, crowd: 25, enso: -0.12, peak: 9, width: 6 },
+    { id: "red", name: "RED Mountain", loc: "BC", region: "Interior BC", annual: 300, expert: 9, ikonDays: 7, mode: "fly", airport: "GEG", fare: 560, hrs: 9, lodge: 60, car: 75, crowd: 20, enso: -0.11, peak: 9, width: 6 },
+    { id: "banff", name: "Banff SkiBig3", loc: "AB", region: "Canadian Rockies", annual: 300, expert: 7, ikonDays: 7, mode: "fly", airport: "YYC", fare: 480, hrs: 7, lodge: 80, car: 70, crowd: 40, enso: -0.10, peak: 10, width: 6 },
+    { id: "jackson", name: "Jackson Hole", loc: "WY", region: "Northern Rockies", annual: 450, expert: 10, ikonDays: 7, mode: "fly", airport: "JAC", fare: 700, hrs: 8, lodge: 110, car: 90, crowd: 50, enso: -0.08, peak: 9, width: 6 },
+    { id: "bigsky", name: "Big Sky", loc: "MT", region: "Northern Rockies", annual: 400, expert: 9, ikonDays: 7, mode: "fly", airport: "BZN", fare: 520, hrs: 7, lodge: 95, car: 85, crowd: 30, enso: -0.09, peak: 9, width: 6 },
+    { id: "altabird", name: "Alta / Snowbird", loc: "UT", region: "Wasatch", annual: 500, expert: 10, ikonDays: 7, mode: "fly", airport: "SLC", fare: 330, hrs: 5.5, lodge: 70, car: 65, crowd: 55, enso: -0.03, peak: 10, width: 6 },
+    { id: "steamboat", name: "Steamboat", loc: "CO", region: "Colorado", annual: 330, expert: 5, ikonDays: 0, mode: "fly", airport: "HDN", fare: 380, hrs: 8, lodge: 85, car: 70, crowd: 45, enso: -0.02, peak: 11, width: 6 },
+    { id: "winterpark", name: "Winter Park", loc: "CO", region: "Colorado", annual: 330, expert: 6, ikonDays: 0, mode: "fly", airport: "DEN", fare: 300, hrs: 6, lodge: 65, car: 65, crowd: 62, enso: -0.02, peak: 12, width: 6 },
+    { id: "abasin", name: "Arapahoe Basin", loc: "CO", region: "Colorado", annual: 330, expert: 8, ikonDays: 0, mode: "fly", airport: "DEN", fare: 300, hrs: 6, lodge: 60, car: 65, crowd: 55, enso: -0.02, peak: 14, width: 6 },
+    { id: "copper", name: "Copper Mountain", loc: "CO", region: "Colorado", annual: 300, expert: 6, ikonDays: 0, mode: "fly", airport: "DEN", fare: 300, hrs: 6, lodge: 70, car: 65, crowd: 60, enso: -0.02, peak: 12, width: 6 },
+    { id: "palisades", name: "Palisades Tahoe", loc: "CA", region: "Sierra Nevada", annual: 400, expert: 9, ikonDays: 0, mode: "fly", airport: "RNO", fare: 400, hrs: 7, lodge: 85, car: 70, crowd: 58, enso: 0.13, peak: 8, width: 5 },
+    { id: "mammoth", name: "Mammoth Mountain", loc: "CA", region: "Sierra Nevada", annual: 400, expert: 8, ikonDays: 0, mode: "fly", airport: "RNO", fare: 480, hrs: 9, lodge: 80, car: 75, crowd: 48, enso: 0.13, peak: 9, width: 5 },
+    { id: "taos", name: "Taos Ski Valley", loc: "NM", region: "Southern Rockies", annual: 300, expert: 9, ikonDays: 7, mode: "fly", airport: "ABQ", fare: 360, hrs: 8, lodge: 70, car: 65, crowd: 30, enso: 0.10, peak: 11, width: 6 },
+    { id: "sugarbush", name: "Sugarbush", loc: "VT", region: "Northeast", annual: 270, expert: 6, ikonDays: 0, mode: "fly", airport: "BTV", fare: 380, hrs: 7, lodge: 70, car: 65, crowd: 45, enso: -0.02, peak: 11, width: 6 },
+    { id: "tremblant", name: "Tremblant", loc: "QC", region: "Northeast", annual: 160, expert: 4, ikonDays: 0, mode: "fly", airport: "YUL", fare: 400, hrs: 6, lodge: 75, car: 65, crowd: 50, enso: -0.03, peak: 9, width: 6 },
+    { id: "bluemtn", name: "Blue Mountain", loc: "ON", region: "Great Lakes", annual: 110, expert: 2, ikonDays: 0, mode: "drive", miles: 260, hrs: 4.5, lodge: 60, car: 0, crowd: 55, enso: -0.05, peak: 9, width: 6 },
+    { id: "highlands", name: "The Highlands / Boyne", loc: "MI", region: "Great Lakes", annual: 140, expert: 3, ikonDays: 7, mode: "drive", miles: 260, hrs: 4, lodge: 55, car: 0, crowd: 45, enso: -0.06, peak: 8, width: 6 },
+    { id: "snowriver", name: "Snowriver", loc: "MI", region: "Great Lakes", annual: 200, expert: 3, ikonDays: 7, mode: "drive", miles: 520, hrs: 8.5, lodge: 45, car: 0, crowd: 25, enso: -0.06, peak: 8, width: 6 },
+  ];
+
+  // Approximate December-February ONI values (NOAA CPC table, rounded).
+  // Used as the real-world covariate that the simulated snowfall depends on.
+  const ONI_HISTORY = [
+    [2000, -0.7], [2001, -0.1], [2002, 0.9], [2003, 0.4], [2004, 0.7], [2005, -0.8],
+    [2006, 0.7], [2007, -1.6], [2008, -0.8], [2009, 1.5], [2010, -1.4], [2011, -0.9],
+    [2012, -0.4], [2013, -0.4], [2014, 0.6], [2015, 2.5], [2016, -0.3], [2017, -0.9],
+    [2018, 0.8], [2019, 0.5], [2020, -1.0], [2021, -1.0], [2022, -0.7], [2023, 1.8],
+    [2024, -0.6], [2025, -0.5],
+  ]; // year = the December that starts the season
+
+  const SEASON_WEEKS = 20;         // Dec 1 .. mid-April
+  const SNOW_SD = 0.8;             // sd of log(1+weekly snow) noise in the simulator
+  const CROWD_SD = 8;
+  const SEASON_START = new Date(Date.UTC(2026, 11, 1)); // Dec 1, 2026
+  const DAY = 86400000;
+
+  // ---------------------------------------------------------------- helpers
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gaussFactory(rand) {
+    let spare = null;
+    return function () {
+      if (spare !== null) { const s = spare; spare = null; return s; }
+      let u = 0, v = 0;
+      while (u === 0) u = rand();
+      v = rand();
+      const r = Math.sqrt(-2 * Math.log(u));
+      spare = r * Math.sin(2 * Math.PI * v);
+      return r * Math.cos(2 * Math.PI * v);
+    };
+  }
+  function normCdf(x) { // Abramowitz-Stegun 7.1.26 via erf
+    const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
+    return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+  }
+  function solve(A, b) { // Gaussian elimination with partial pivoting
+    const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = c + 1; r < n; r++) {
+        const f = M[r][c] / M[c][c];
+        for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) {
+      let s = M[r][n];
+      for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k];
+      x[r] = s / M[r][r];
+    }
+    return x;
+  }
+  function ols(X, y) {
+    const p = X[0].length, n = X.length;
+    const XtX = Array.from({ length: p }, () => new Array(p).fill(0));
+    const Xty = new Array(p).fill(0);
+    for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) {
+      Xty[a] += X[i][a] * y[i];
+      for (let b = 0; b < p; b++) XtX[a][b] += X[i][a] * X[i][b];
+    }
+    const beta = solve(XtX, Xty);
+    let sse = 0, mean = y.reduce((s, v) => s + v, 0) / n, sst = 0;
+    for (let i = 0; i < n; i++) {
+      const f = X[i].reduce((s, v, k) => s + v * beta[k], 0);
+      sse += (y[i] - f) ** 2; sst += (y[i] - mean) ** 2;
+    }
+    return { beta, sigma: Math.sqrt(sse / (n - p)), r2: 1 - sse / sst, n };
+  }
+
+  // seasonal shape: baseline + a Gaussian bump around the resort's peak week, mean 1 over the season
+  function shapeRaw(w, r) { return 0.55 + 0.9 * Math.exp(-(((w - r.peak) / r.width) ** 2)); }
+  function shape(w, r) {
+    if (!r._norm) { let s = 0; for (let k = 0; k < SEASON_WEEKS; k++) s += shapeRaw(k + 0.5, r); r._norm = s / SEASON_WEEKS; }
+    return shapeRaw(w, r) / r._norm;
+  }
+
+  // holiday weight for a day offset from Dec 1 (same calendar every season)
+  function holidayWeightDay(d) {
+    if (d >= 18 && d <= 33) return 1;   // Dec 19 - Jan 3
+    if (d >= 45 && d <= 48) return 1;   // MLK weekend
+    if (d >= 73 && d <= 76) return 1;   // Presidents' Day weekend
+    if (d >= 95 && d <= 110) return 0.6; // college spring-break peak
+    return 0;
+  }
+  function holidayWeight(startDay, days) {
+    let h = 0; for (let k = 0; k < days; k++) h = Math.max(h, holidayWeightDay(startDay + k)); return h;
+  }
+
+  // ------------------------------------------------------- simulated history
+  // SIMULATED: weekly snowfall and crowd index for each resort, 26 seasons, 20 weeks.
+  function simulateHistory(seed) {
+    const rand = mulberry32(seed == null ? 301 : seed), g = gaussFactory(rand);
+    const rows = [];
+    for (const [year, oni] of ONI_HISTORY) {
+      for (const r of RESORTS) {
+        for (let w = 0; w < SEASON_WEEKS; w++) {
+          const wm = w + 0.5;
+          const m = (r.annual / SEASON_WEEKS) * shape(wm, r) * Math.max(0.2, 1 + r.enso * oni);
+          const mu = Math.log(1 + m) - (SNOW_SD * SNOW_SD) / 2;
+          const snow = Math.max(0, Math.exp(mu + SNOW_SD * g()) - 1);
+          const hol = holidayWeight(w * 7, 7);
+          const crowd = Math.min(100, Math.max(0, r.crowd + 22 * hol + 0.35 * snow + CROWD_SD * g()));
+          rows.push({ season: `${year}-${String(year + 1).slice(2)}`, year, oni, resort: r.id, week: w, snow: +snow.toFixed(1), holiday: hol, crowd: +crowd.toFixed(1) });
+        }
+      }
+    }
+    return rows;
+  }
+
+  // ------------------------------------------------------------- stage 1
+  function fitModels(rows) {
+    const models = {};
+    for (const r of RESORTS) {
+      const sub = rows.filter(x => x.resort === r.id);
+      const Xs = sub.map(x => [1, x.week + 0.5, (x.week + 0.5) ** 2, x.oni]);
+      const ys = sub.map(x => Math.log1p(x.snow));
+      const Xc = sub.map(x => [1, x.holiday, x.snow]);
+      const yc = sub.map(x => x.crowd);
+      models[r.id] = { snow: ols(Xs, ys), crowd: ols(Xc, yc) };
+    }
+    return models;
+  }
+
+  // ------------------------------------------------------------- stage 2
+  const SCENARIOS = [
+    { id: "dry", label: "Dry", desc: "under 6 in. of new snow" },
+    { id: "normal", label: "Normal", desc: "6 to 18 in." },
+    { id: "dump", label: "Dump", desc: "over 18 in." },
+  ];
+  // quality(snow) = how good a ski day is given new snow in the storm window (1.0 ~ a typical day)
+  // terrain(e)    = how well the mountain's terrain fits this skier (e = expert rating 1-10)
+  const PROFILES = {
+    expert: { label: "Expert / powder chaser", quality: s => 0.5 + 1.25 * (1 - Math.exp(-s / 12)), terrain: e => 0.2 + 0.08 * e },
+    advanced: { label: "Advanced all-mountain", quality: s => 0.65 + 0.85 * (1 - Math.exp(-s / 12)), terrain: e => 0.45 + 0.055 * e },
+    intermediate: { label: "Intermediate / groomers", quality: s => 0.85 + 0.3 * (1 - Math.exp(-s / 10)), terrain: e => 0.95 - 0.02 * Math.abs(e - 5) },
+  };
+
+  // Forecast distribution of storm-window snow (trip days + 2 days before) for one trip.
+  function forecastTrip(model, r, startDay, days, oni) {
+    const wMid = (startDay + (days - 1) / 2) / 7;
+    const b = model.snow.beta, sd = model.snow.sigma;
+    const mu = b[0] + b[1] * wMid + b[2] * wMid * wMid + b[3] * oni; // E[log(1+weekly snow)]
+    const scale = (days + 2) / 7;
+    // thresholds on the log scale
+    const t1 = Math.log1p(6 / scale), t2 = Math.log1p(18 / scale);
+    const p = { dry: normCdf((t1 - mu) / sd), normal: normCdf((t2 - mu) / sd) - normCdf((t1 - mu) / sd), dump: 1 - normCdf((t2 - mu) / sd) };
+    // conditional mean snow inside each bin (numerical integration)
+    const acc = { dry: [0, 0], normal: [0, 0], dump: [0, 0] };
+    const N = 400, lo = mu - 5 * sd, hi = mu + 5 * sd;
+    for (let i = 0; i < N; i++) {
+      const y = lo + (hi - lo) * (i + 0.5) / N;
+      const dens = Math.exp(-0.5 * ((y - mu) / sd) ** 2);
+      const s = Math.max(0, Math.expm1(y)) * scale;
+      const bin = y < t1 ? "dry" : y < t2 ? "normal" : "dump";
+      acc[bin][0] += dens * s; acc[bin][1] += dens;
+    }
+    const snowIn = {};
+    for (const k in acc) snowIn[k] = acc[k][1] > 0 ? acc[k][0] / acc[k][1] : (k === "dry" ? 3 : k === "normal" ? 12 : 24);
+    const expectedSnow = Math.max(0, Math.expm1(mu + sd * sd / 2)) * scale;
+    return { mu, sd, p, snowIn, expectedSnow, weeklyMedian: Math.expm1(mu) };
+  }
+
+  function tripCost(r, startDay, days, s) {
+    const hol = holidayWeight(startDay, days);
+    const nights = days;
+    let travel;
+    if (r.mode === "fly") travel = r.fare * (1 + 0.35 * hol) + (r.car * (days + 1)) / s.group;
+    else travel = (r.miles * 2 * s.gasPerMile) / s.group;
+    const lodging = r.lodge * nights * (1 + 0.3 * hol);
+    const food = s.foodPerDay * (days + 1);
+    const lift = r.ikonDays > 0 && days > r.ikonDays ? (days - r.ikonDays) * 180 : 0;
+    const time = 2 * r.hrs * s.timeValue;
+    return { travel, lodging, food, lift, time, cash: travel + lodging + food + lift, total: travel + lodging + food + lift + time, hol };
+  }
+
+  function evaluateTrip(models, r, startDay, s) {
+    const days = s.days, m = models[r.id], prof = PROFILES[s.profile];
+    const f = forecastTrip(m, r, startDay, days, s.oni);
+    const c = tripCost(r, startDay, days, s);
+    const cb = m.crowd.beta;
+    const terrain = prof.terrain(r.expert);
+    const payoff = {}, crowd = {};
+    for (const sc of SCENARIOS) {
+      const weekly = f.snowIn[sc.id] / ((days + 2) / 7);
+      crowd[sc.id] = Math.min(100, Math.max(0, cb[0] + cb[1] * c.hol + cb[2] * weekly));
+      const dayValue = s.dayValue * prof.quality(f.snowIn[sc.id]) * terrain * (1 - 0.004 * crowd[sc.id]);
+      payoff[sc.id] = days * dayValue - c.total;
+    }
+    const emv = SCENARIOS.reduce((t, sc) => t + f.p[sc.id] * payoff[sc.id], 0);
+    const vals = SCENARIOS.map(sc => payoff[sc.id]);
+    return { resort: r, startDay, date: dayToDate(startDay), forecast: f, cost: c, crowd, payoff, emv, best: Math.max(...vals), worst: Math.min(...vals), feasible: c.cash <= s.budget };
+  }
+
+  function tripStartDays() { // Thursdays from Dec 17, 2026 to Mar 25, 2027
+    const out = []; for (let d = 16; d <= 114; d += 7) out.push(d); return out;
+  }
+  function dayToDate(d) { return new Date(SEASON_START.getTime() + d * DAY); }
+  function fmtDate(d) { const dt = dayToDate(d); return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }); }
+
+  function decide(models, s) {
+    const alts = [];
+    for (const r of RESORTS) {
+      if (s.exclude && s.exclude.includes(r.id)) continue;
+      for (const d of tripStartDays()) {
+        if (d < s.windowStart || d > s.windowEnd) continue;
+        alts.push(evaluateTrip(models, r, d, s));
+      }
+    }
+    const feas = alts.filter(a => a.feasible);
+    // regret: column-wise across feasible alternatives, treating Dry/Normal/Dump as common states
+    const colMax = {};
+    for (const sc of SCENARIOS) colMax[sc.id] = Math.max(...feas.map(a => a.payoff[sc.id]));
+    for (const a of alts) {
+      a.regret = {}; for (const sc of SCENARIOS) a.regret[sc.id] = colMax[sc.id] - a.payoff[sc.id];
+      a.maxRegret = Math.max(...SCENARIOS.map(sc => a.regret[sc.id]));
+    }
+    const pick = (fn, dir) => feas.length ? feas.reduce((b, a) => (dir * fn(a) > dir * fn(b) ? a : b)) : null;
+    return {
+      alts, feasible: feas,
+      picks: {
+        emv: pick(a => a.emv, 1),
+        maximax: pick(a => a.best, 1),
+        maximin: pick(a => a.worst, 1),
+        minimaxRegret: pick(a => a.maxRegret, -1),
+      },
+    };
+  }
+
+  // Season planner: choose up to K trips maximizing total EMV
+  // s.t. cash budget, start dates >= gapDays apart, Ikon day limits per resort.
+  // Exact branch-and-bound over all (resort, start date) binaries.
+  function planSeason(models, s, K, seasonBudget, gapDays) {
+    const cands = [];
+    for (const r of RESORTS) {
+      if (s.exclude && s.exclude.includes(r.id)) continue;
+      for (const d of tripStartDays()) {
+        const a = evaluateTrip(models, r, d, { ...s, budget: Infinity });
+        if (a.emv > 0) cands.push(a);
+      }
+    }
+    cands.sort((a, b) => b.emv - a.emv);
+    let best = { value: 0, set: [] }, nodes = 0;
+    const chosen = [];
+    function ok(a, cash) {
+      if (cash + a.cost.cash > seasonBudget) return false;
+      for (const c of chosen) {
+        if (Math.abs(c.startDay - a.startDay) < gapDays) return false;
+        if (c.resort.id === a.resort.id && a.resort.ikonDays > 0) {
+          const used = chosen.filter(x => x.resort.id === a.resort.id).length * s.days;
+          if (used + s.days > a.resort.ikonDays) return false;
+        }
+      }
+      return true;
+    }
+    function dfs(i, value, cash) {
+      nodes++;
+      if (value > best.value) best = { value, set: chosen.slice() };
+      if (chosen.length === K) return;
+      for (let j = i; j < cands.length; j++) {
+        // bound: even taking the next best (K - chosen) candidates cannot beat incumbent
+        let bound = value; for (let k = 0; k < K - chosen.length && j + k < cands.length; k++) bound += cands[j + k].emv;
+        if (bound <= best.value) return;
+        const a = cands[j];
+        if (!ok(a, cash)) continue;
+        chosen.push(a); dfs(j + 1, value + a.emv, cash + a.cost.cash); chosen.pop();
+      }
+    }
+    dfs(0, 0, 0);
+    best.set.sort((a, b) => a.startDay - b.startDay);
+    return { ...best, cash: best.set.reduce((t, a) => t + a.cost.cash, 0), candidates: cands.length, nodes };
+  }
+
+  const api = { RESORTS, ONI_HISTORY, SCENARIOS, PROFILES, SEASON_WEEKS, simulateHistory, fitModels, forecastTrip, tripCost, evaluateTrip, decide, planSeason, tripStartDays, dayToDate, fmtDate, holidayWeight, shape, ols, normCdf };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.PowderPick = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+{
+const P = window.PowderPick;
+const $ = id => document.getElementById(id);
+const fmt$ = v => (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+const pct = v => Math.round(v * 100) + "%";
+const COLORS = ["#1747c9", "#e0313f", "#0e8a7a", "#d98a00", "#7a3fd1", "#0b8fb8"];
+const SC_COL = { dry: "#8a9bb3", normal: "#1747c9", dump: "#e0313f" };
+
+const history = P.simulateHistory(301);
+const models = P.fitModels(history);
+const starts = P.tripStartDays();
+let selKey = null, lastD = null;
+
+// controls
+const fromSel = $("from"), toSel = $("to");
+fromSel.innerHTML = toSel.innerHTML = starts.map(d => `<option value="${d}">${P.fmtDate(d)}</option>`).join("");
+fromSel.value = 37; toSel.value = 58; // Jan 7 – Jan 28
+$("excl").innerHTML = P.RESORTS.map(r => `<label><input type="checkbox" value="${r.id}"> ${r.name}</label>`).join("");
+$("mRes").innerHTML = P.RESORTS.map(r => `<option value="${r.id}">${r.name}, ${r.loc}</option>`).join("");
+
+function settings() {
+  let a = +fromSel.value, b = +toSel.value; if (b < a) [a, b] = [b, a];
+  return {
+    profile: $("profile").value, days: +$("days").value, oni: +$("oni").value, budget: +$("budget").value,
+    dayValue: +$("dayValue").value, group: Math.max(1, +$("group").value || 1), timeValue: Math.max(0, +$("timeValue").value || 0),
+    gasPerMile: 0.18, foodPerDay: 45, windowStart: a, windowEnd: b,
+    exclude: [...document.querySelectorAll("#excl input:checked")].map(x => x.value),
+  };
+}
+const key = a => a.resort.id + "@" + a.startDay;
+const range = (a, s) => `${P.fmtDate(a.startDay)} – ${P.fmtDate(a.startDay + s.days - 1)}`;
+
+function renderPlan() {
+  const s = settings();
+  $("daysV").textContent = s.days + " days"; $("budgetV").textContent = fmt$(s.budget);
+  $("oniV").textContent = (s.oni > 0 ? "+" : "") + s.oni.toFixed(1); $("dayValueV").textContent = fmt$(s.dayValue);
+  const D = P.decide(models, s); lastD = D;
+  const top = D.picks.emv;
+  if (!top) {
+    $("ticket").innerHTML = `<div class="card"><h2>No trip fits</h2><p>Nothing in this window fits a ${fmt$(s.budget)} budget. Raise the budget, shorten the trip or widen the dates.</p></div>`;
+    $("crit").innerHTML = ""; $("tbl").innerHTML = ""; $("detail").innerHTML = ""; $("ensoNote").textContent = ""; drawSens(s, []); return;
+  }
+  const f = top.forecast;
+  $("ticket").innerHTML = `<div class="ticket"><div class="main">
+      <div class="k">Best expected value · ${P.PROFILES[s.profile].label}</div>
+      <h2>${top.resort.name}</h2>
+      <div class="cond" style="font-size:22px">${range(top, s)} · ${top.resort.region}</div>
+      <div class="pbar">${P.SCENARIOS.map(sc => `<span style="width:${f.p[sc.id] * 100}%;background:${SC_COL[sc.id]}" title="${sc.label}: ${sc.desc}">${f.p[sc.id] > .12 ? sc.label + " " + pct(f.p[sc.id]) : ""}</span>`).join("")}</div>
+      <div class="facts">
+        <div><b class="num">${Math.round(f.expectedSnow)} in.</b>expected new snow</div>
+        <div><b class="num">${Math.round(top.crowd.normal)}/100</b>crowds, normal week</div>
+        <div><b class="num">${fmt$(top.cost.cash)}</b>cash cost per person</div>
+        <div><b>${top.resort.ikonDays ? "7 days" : "Unlimited"}</b>on full Ikon</div>
+      </div></div>
+      <div class="stub"><span>Expected net value</span><b class="num">${fmt$(top.emv)}</b><span class="small">per person</span></div></div>`;
+  const C = [["emv", "EMV", "probability-weighted"], ["maximax", "Maximax", "optimist: best case"], ["maximin", "Maximin", "pessimist: best worst case"], ["minimaxRegret", "Minimax regret", "least to regret"]];
+  $("crit").innerHTML = C.map(([k, t, d]) => { const a = D.picks[k]; const v = k === "emv" ? a.emv : k === "maximax" ? a.best : k === "maximin" ? a.worst : -a.maxRegret;
+    return `<div class="card"><span class="t">${t}</span><b>${a.resort.name}</b><span class="small">${P.fmtDate(a.startDay)} · <span class="num">${k === "minimaxRegret" ? "max regret " + fmt$(a.maxRegret) : fmt$(v)}</span></span><div class="hint">${d}</div></div>`; }).join("");
+
+  // El Niño note: compare ranking at current ONI vs neutral
+  const sN = { ...s, oni: 0 }, DN = P.decide(models, sN);
+  const bestBy = (DD) => { const m = {}; for (const a of DD.feasible) if (!m[a.resort.id] || a.emv > m[a.resort.id].emv) m[a.resort.id] = a; return Object.values(m).sort((x, y) => y.emv - x.emv); };
+  const now = bestBy(D), neu = bestBy(DN);
+  const rankNow = id => now.findIndex(a => a.resort.id === id) + 1, rankNeu = id => neu.findIndex(a => a.resort.id === id) + 1;
+  const movers = now.map(a => ({ r: a.resort, d: rankNeu(a.resort.id) - rankNow(a.resort.id) })).filter(x => x.d !== 0).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 2);
+  $("ensoNote").innerHTML = Math.abs(s.oni) < 0.5 ? "With a neutral El Niño index the ranking rests on climate averages alone. Move the slider to see how an El Niño or La Niña winter reshuffles it." :
+    `<b>${s.oni > 0 ? "El Niño" : "La Niña"} effect:</b> compared with a neutral winter, ` + (movers.length ? movers.map(m => `${m.r.name} ${m.d > 0 ? "rises" : "falls"} ${Math.abs(m.d)} place${Math.abs(m.d) > 1 ? "s" : ""} (to #${rankNow(m.r.id)})`).join(" and ") + ` among the ${now.length} resorts with a trip that fits.` : "the resort ranking does not change for these settings.");
+
+  // table
+  const rows = [...D.feasible].sort((a, b) => b.emv - a.emv).slice(0, 12);
+  for (const k of ["maximax", "maximin", "minimaxRegret"]) if (!rows.includes(D.picks[k])) rows.push(D.picks[k]);
+  if (!selKey || !rows.some(a => key(a) === selKey)) selKey = key(top);
+  const tags = a => Object.entries({ emv: "EMV", maximax: "Maximax", maximin: "Maximin", minimaxRegret: "Min regret" }).filter(([k]) => D.picks[k] === a).map(([, t]) => `<span class="tag">${t}</span>`).join("");
+  $("tbl").innerHTML = `<thead><tr><th>Trip</th><th class="n">P(dry/normal/dump)</th><th class="n">Dry</th><th class="n">Normal</th><th class="n">Dump</th><th class="n">EMV</th><th class="n">Max regret</th><th class="n">Cash cost</th></tr></thead><tbody>` +
+    rows.map(a => `<tr data-k="${key(a)}" class="${key(a) === selKey ? "sel" : ""}" tabindex="0"><td><b>${a.resort.name}</b> <span class="mute small">${P.fmtDate(a.startDay)}</span><br>${tags(a)}</td><td class="n">${P.SCENARIOS.map(sc => pct(a.forecast.p[sc.id])).join(" / ")}</td>` +
+      P.SCENARIOS.map(sc => `<td class="n ${a.payoff[sc.id] < 0 ? "neg" : ""}">${fmt$(a.payoff[sc.id])}</td>`).join("") +
+      `<td class="n"><b>${fmt$(a.emv)}</b></td><td class="n">${fmt$(a.maxRegret)}</td><td class="n">${fmt$(a.cost.cash)}</td></tr>`).join("") + "</tbody>";
+  renderDetail(s, D);
+  drawSens(s, now.slice(0, 6).map(a => a.resort));
+}
+
+function renderDetail(s, D) {
+  const a = D.alts.find(x => key(x) === selKey); if (!a) { $("detail").innerHTML = ""; return; }
+  const f = a.forecast, c = a.cost;
+  $("detail").innerHTML = `<div><h3>${a.resort.name}, ${range(a, s)}</h3>
+    <p class="small mute" style="margin-top:0">Median weekly snowfall forecast ${f.weeklyMedian.toFixed(1)} in. (log-scale mean ${f.mu.toFixed(2)}, sd ${f.sd.toFixed(2)}). ${c.hol ? "Holiday or spring-break dates: higher crowds, fares and lodging." : ""}</p>
+    <table class="stack"><thead><tr><th>Scenario</th><th class="n">Probability</th><th class="n">Snow in window</th><th class="n">Crowds</th><th class="n">Payoff</th></tr></thead><tbody style="cursor:default">` +
+    P.SCENARIOS.map(sc => `<tr><td><b style="color:${SC_COL[sc.id]}">${sc.label}</b> <span class="mute small">${sc.desc}</span></td><td class="n">${pct(f.p[sc.id])}</td><td class="n">${f.snowIn[sc.id].toFixed(0)} in.</td><td class="n">${Math.round(a.crowd[sc.id])}/100</td><td class="n">${fmt$(a.payoff[sc.id])}</td></tr>`).join("") +
+    `</tbody></table></div><div><h3>Cost per person</h3><table><tbody style="cursor:default">
+    <tr><td>${a.resort.mode === "fly" ? `Flight DTW–${a.resort.airport} + car share` : `Gas, ${a.resort.miles} mi each way, shared`}</td><td class="n">${fmt$(c.travel)}</td></tr>
+    <tr><td>Lodging, ${s.days} nights</td><td class="n">${fmt$(c.lodging)}</td></tr><tr><td>Food</td><td class="n">${fmt$(c.food)}</td></tr>
+    <tr><td>Lift tickets</td><td class="n">${c.lift ? fmt$(c.lift) : "Ikon"}</td></tr>
+    <tr><td><b>Cash total</b></td><td class="n"><b>${fmt$(c.cash)}</b></td></tr>
+    <tr><td class="mute">Travel time, ${(2 * a.resort.hrs).toFixed(0)} hrs at $${s.timeValue}/hr</td><td class="n mute">${fmt$(c.time)}</td></tr></tbody></table>
+    <p class="hint">Fares and lodging are simulated estimates.</p></div>`;
+}
+$("tbl").addEventListener("click", e => { const tr = e.target.closest("tr[data-k]"); if (!tr) return; selKey = tr.dataset.k;
+  document.querySelectorAll("#tbl tr.sel").forEach(x => x.classList.remove("sel")); tr.classList.add("sel"); renderDetail(settings(), lastD); });
+$("tbl").addEventListener("keydown", e => { if (e.key === "Enter") e.target.closest("tr[data-k]")?.click(); });
+
+// --- sensitivity chart (SVG)
+let sensData = null;
+function drawSens(s, resorts) {
+  const xs = []; for (let o = -2; o <= 3.001; o += 0.25) xs.push(+o.toFixed(2));
+  sensData = { s, series: resorts.map((r, i) => ({ r, col: COLORS[i], ys: xs.map(o => {
+    let b = -Infinity; for (const d of starts) if (d >= s.windowStart && d <= s.windowEnd) { const a = P.evaluateTrip(models, r, d, { ...s, oni: o }); if (a.cost.cash <= s.budget) b = Math.max(b, a.emv); } return b; }) })), xs };
+  $("sensLeg").innerHTML = sensData.series.map(x => `<span><i style="background:${x.col}"></i>${x.r.name}</span>`).join("");
+  sensDraw();
+}
+function sensDraw() {
+  const svg = document.querySelector("#sens svg"), W = svg.clientWidth, H = svg.clientHeight; if (!sensData || !W) return;
+  const { xs, series, s } = sensData, m = { l: 64, r: 16, t: 14, b: 40 };
+  const all = series.flatMap(x => x.ys).filter(isFinite); if (!all.length) { svg.innerHTML = ""; return; }
+  let lo = Math.min(...all, 0), hi = Math.max(...all); const pad = (hi - lo) * .08 || 50; lo -= pad; hi += pad;
+  const X = o => m.l + (o + 2) / 5 * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const step = Math.pow(10, Math.floor(Math.log10((hi - lo) / 4))); const st = [1, 2, 5, 10].map(k => k * step).find(k => (hi - lo) / k <= 6);
+  let g = "";
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt$(v)}</text>`;
+  for (let o = -2; o <= 3; o += 1) g += `<text x="${X(o)}" y="${H - m.b + 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${o > 0 ? "+" + o : o}</text>`;
+  if (W > 520) g += `<text x="${X(-1.6)}" y="${H - 6}" font-size="12" fill="var(--mute)">← La Niña</text><text x="${X(2.6)}" y="${H - 6}" text-anchor="end" font-size="12" fill="var(--mute)">El Niño →</text>`;
+  g += `<line x1="${X(s.oni)}" x2="${X(s.oni)}" y1="${m.t}" y2="${H - m.b}" stroke="#e0313f" stroke-width="2" stroke-dasharray="5 4"/>`;
+  for (const ser of series) { const pts = xs.map((o, i) => isFinite(ser.ys[i]) ? `${X(o)},${Y(ser.ys[i])}` : null).filter(Boolean); g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${ser.col}" stroke-width="2.5"/>`; }
+  svg.innerHTML = g;
+}
+const roSens = new ResizeObserver(sensDraw); roSens.observe(document.querySelector("#sens svg"));
+
+// --- season planner
+function renderSeason() {
+  const s = settings(), K = +$("kTrips").value, B = +$("sBudget").value, gap = +$("gap").value;
+  $("kTripsV").textContent = K; $("sBudgetV").textContent = fmt$(B); $("gapV").textContent = gap + (gap > 1 ? " weeks" : " week");
+  const t0 = performance.now(), res = P.planSeason(models, s, K, B, gap * 7), ms = performance.now() - t0;
+  $("ipStats").textContent = `${res.candidates} candidate trips, ${res.nodes.toLocaleString()} nodes, ${ms.toFixed(0)} ms`;
+  if (!res.set.length) { $("seasonHead").textContent = "No trip is worth it under these limits"; $("seasonSub").textContent = "Raise the season budget or change the settings on the Plan a trip tab."; $("trips").innerHTML = ""; return; }
+  $("seasonHead").textContent = `${res.set.length} trip${res.set.length > 1 ? "s" : ""}, ${fmt$(res.value)} expected net value`;
+  $("seasonSub").textContent = `${fmt$(res.cash)} of your ${fmt$(B)} budget, ${s.days}-day trips, ${P.PROFILES[s.profile].label.toLowerCase()}, ONI ${s.oni > 0 ? "+" : ""}${s.oni.toFixed(1)}.`;
+  $("trips").innerHTML = res.set.map(a => `<div class="trip"><div class="d">${P.fmtDate(a.startDay)}</div><div><b>${a.resort.name}</b><div class="small mute">${a.resort.region} · P(dump) ${pct(a.forecast.p.dump)} · ${fmt$(a.cost.cash)} cash</div></div><div class="num"><b>${fmt$(a.emv)}</b></div></div>`).join("");
+}
+
+// --- model tab
+function renderModel() {
+  const r = P.RESORTS.find(x => x.id === $("mRes").value), m = models[r.id], b = m.snow.beta, c = m.crowd.beta;
+  $("mStats").innerHTML = `<h3>Snow model</h3><div class="small mute">log(1 + weekly snow) = b0 + b1·week + b2·week² + b3·ONI</div>
+    <table><tbody style="cursor:default">${[["Intercept", b[0]], ["Week", b[1]], ["Week²", b[2]], ["ONI", b[3]]].map(([k, v]) => `<tr><td>${k}</td><td class="n">${v.toFixed(4)}</td></tr>`).join("")}
+    <tr><td>R², n</td><td class="n">${m.snow.r2.toFixed(2)}, ${m.snow.n}</td></tr><tr><td>Residual sd</td><td class="n">${m.snow.sigma.toFixed(3)}</td></tr></tbody></table>
+    <p class="small">ONI effect: each +1 in the index changes expected snow by about <b>${((Math.exp(b[3]) - 1) * 100).toFixed(0)}%</b>.</p>
+    <h3>Crowd model</h3><div class="small mute">crowd index = c0 + c1·holiday + c2·weekly snow</div>
+    <table><tbody style="cursor:default">${[["Intercept", c[0]], ["Holiday", c[1]], ["Snow (in.)", c[2]]].map(([k, v]) => `<tr><td>${k}</td><td class="n">${v.toFixed(3)}</td></tr>`).join("")}<tr><td>R²</td><td class="n">${m.crowd.r2.toFixed(2)}</td></tr></tbody></table>`;
+  scatDraw();
+}
+function scatDraw() {
+  const svg = document.querySelector("#scat svg"), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const r = P.RESORTS.find(x => x.id === $("mRes").value), b = models[r.id].snow.beta, sub = history.filter(x => x.resort === r.id);
+  const m = { l: 48, r: 12, t: 12, b: 36 }, hi = Math.min(80, Math.max(...sub.map(x => x.snow)) * 1.02);
+  const X = w => m.l + w / 20 * (W - m.l - m.r), Y = v => m.t + (1 - Math.min(v, hi) / hi) * (H - m.t - m.b);
+  let g = "";
+  for (let v = 0; v <= hi; v += hi > 40 ? 20 : 10) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}"</text>`;
+  ["Dec", "Jan", "Feb", "Mar", "Apr"].forEach((t, i) => { if (W > 360 || i % 2 === 0) g += `<text x="${X(i * 4.35 + 0.5)}" y="${H - m.b + 18}" font-size="12" fill="var(--mute)">${t}</text>`; });
+  const col = o => o >= 0.5 ? "#e0313f" : o <= -0.5 ? "#1747c9" : "#8a9bb3";
+  g += sub.map(x => `<circle cx="${X(x.week + 0.5 + ((x.year * 37) % 10 - 5) / 25)}" cy="${Y(x.snow)}" r="2.3" fill="${col(x.oni)}" opacity=".45"/>`).join("");
+  const oniNow = +$("oni").value;
+  for (const [o, cl, dash] of [[-1, "#1747c9", ""], [0, "#5a6b80", "4 4"], [oniNow, "#e0313f", ""]]) {
+    const pts = []; for (let w = 0.5; w <= 19.5; w += 0.5) pts.push(`${X(w)},${Y(Math.expm1(b[0] + b[1] * w + b[2] * w * w + b[3] * o))}`);
+    g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${cl}" stroke-width="3" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+  }
+  svg.innerHTML = g;
+  $("scatLeg").innerHTML = `<span><i style="background:#e0313f"></i>El Niño weeks / fit at ONI ${oniNow > 0 ? "+" : ""}${oniNow.toFixed(1)}</span><span><i style="background:#1747c9"></i>La Niña weeks / fit at ONI −1</span><span><i style="background:#8a9bb3"></i>Neutral weeks (fit at 0 dashed)</span><span class="sim">Simulated history</span>`;
+}
+const roScat = new ResizeObserver(scatDraw); roScat.observe(document.querySelector("#scat svg"));
+$("copyCoef").addEventListener("click", async () => {
+  const lines = ["resort,snow_b0,snow_week,snow_week2,snow_oni,snow_r2,snow_sigma,crowd_c0,crowd_holiday,crowd_snow,crowd_r2"].concat(P.RESORTS.map(r => { const m = models[r.id]; return [r.id, ...m.snow.beta.map(v => v.toFixed(5)), m.snow.r2.toFixed(3), m.snow.sigma.toFixed(4), ...m.crowd.beta.map(v => v.toFixed(4)), m.crowd.r2.toFixed(3)].join(","); }));
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("copyMsg").textContent = "Copied."; } catch (e) { $("copyMsg").textContent = "Copy was blocked by the browser."; }
+});
+
+// --- routing and events
+const VIEWS = { plan: ["v-plan", "v-plan2"], season: ["v-season"], model: ["v-model"], about: ["v-about"] };
+function route() {
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "plan";
+  document.querySelectorAll(".view").forEach(el => el.hidden = !VIEWS[v].includes(el.id));
+  document.querySelectorAll("nav a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (v === "season") renderSeason(); if (v === "model") renderModel(); if (v === "plan") sensDraw();
+}
+window.addEventListener("hashchange", route);
+$("ctl").addEventListener("input", () => { renderPlan(); });
+["kTrips", "sBudget", "gap"].forEach(id => $(id).addEventListener("input", renderSeason));
+$("mRes").addEventListener("change", renderModel);
+$("mRes").value = "revelstoke";
+renderPlan(); route();
+}
+</script>
+</body>
+</html>
