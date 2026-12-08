@@ -74,6 +74,16 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
 .hint{font-size:13px;color:var(--mute);margin-top:4px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .chk{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:14px}.chk label{font-weight:400;margin:0;display:flex;gap:6px;align-items:center;min-height:32px}
+.chk label.off{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{margin:0;font-weight:500;font-size:14px;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;min-height:36px;cursor:pointer;background:var(--bg)}
+.chips input{accent-color:var(--blue)}.chips label:has(input:checked){border-color:var(--blue);background:var(--soft)}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.fhead h3{margin:0;font-size:20px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+.frow input,.tripfare input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;text-align:right}
+.tripfare{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}.tripfare input{width:110px}
+.gf{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:8px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.rf{display:inline-block;font-size:11px;font-weight:700;color:#0e8a7a;margin-left:4px}.linkbtn{background:none;border:0;color:var(--blue);font-weight:600;cursor:pointer;min-height:44px;padding:0 4px;font-size:15px}
 .ticket{display:grid;grid-template-columns:minmax(0,1fr) 150px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .ticket .main{padding:22px 24px;border-right:2px dashed var(--line)}
 .ticket .stub{background:var(--red);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:center;text-align:center}
@@ -107,6 +117,23 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <label for="oni">El Niño index (ONI) <span class="val" id="oniV"></span></label>
     <input type="range" id="oni" min="-2" max="3" step="0.1" value="2.5">
     <div class="hint">NOAA expects a very strong El Niño this winter, about +2 or higher. Negative values mean La Niña.</div>
+    <div class="fhead"><h3>Resorts</h3><span class="small mute" id="fCount"></span></div>
+    <label>Regions</label><div class="chips" id="fRegion"></div>
+    <div class="row2">
+      <div><label for="fMode">Getting there</label><select id="fMode"><option value="all">Fly or drive</option><option value="fly">Fly only</option><option value="drive">Drive only</option></select></div>
+      <div><label for="fIkon">Ikon access</label><select id="fIkon"><option value="all">Any</option><option value="unl">Unlimited</option></select></div>
+    </div>
+    <label for="fHrs">Max travel time, one way <span class="val" id="fHrsV"></span></label>
+    <input type="range" id="fHrs" min="4" max="10" step="0.5" value="10">
+    <label for="fExp">Minimum expert terrain <span class="val" id="fExpV"></span></label>
+    <input type="range" id="fExp" min="1" max="10" value="1">
+    <details><summary>Pick individual resorts</summary><div class="chk" id="excl"></div></details>
+    <button type="button" class="linkbtn" id="fReset">Reset resort filters</button>
+    <details id="fareBox"><summary id="fareSum">Real airfares</summary>
+      <p class="hint" style="margin-top:0">Type a real round-trip fare from DTW to replace the estimate for every date at that resort. Click any trip in the payoff table to look up and enter a fare for its exact dates. Saved in this browser.</p>
+      <div id="fareList"></div>
+      <button type="button" class="linkbtn" id="fareClear">Clear all real fares</button>
+    </details>
     <details><summary>More settings</summary>
       <label for="dayValue">What a typical ski day is worth to you <span class="val" id="dayValueV"></span></label>
       <input type="range" id="dayValue" min="150" max="800" step="25" value="400">
@@ -114,7 +141,6 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
         <div><label for="group">Group size</label><input type="number" id="group" min="1" max="8" value="4"></div>
         <div><label for="timeValue">Travel time, $/hr</label><input type="number" id="timeValue" min="0" max="100" value="10"></div>
       </div>
-      <label>Leave out resorts</label><div class="chk" id="excl"></div>
     </details>
   </form>
 
@@ -133,6 +159,14 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tr.sel{background:
 .neg{color:var(--red)}
 .detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:20px}
 @media(max-width:800px){.detail{grid-template-columns:1fr}}
+.bowctl{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:8px 0 6px}@media(max-width:700px){.bowctl{grid-template-columns:1fr}}
+.verdict{margin:14px 0;padding:14px 18px;border-radius:12px;background:var(--soft);font-size:18px}.verdict b{font-family:"Barlow Condensed";font-size:26px;display:block;line-height:1.1}
+.tree{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}@media(max-width:800px){.tree{grid-template-columns:1fr}}
+.node{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.node.win{border:2px solid var(--red)}
+.node h4{margin:0 0 4px;font-family:"Barlow Condensed";font-size:21px}.node .ev{font-size:15px;margin-bottom:8px}
+.bowstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}@media(max-width:700px){.bowstats{grid-template-columns:1fr}}
+.bowstats div{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}.bowstats b{display:block;font-size:20px}
+.go{color:#0e8a7a;font-weight:700}.stay{color:var(--mute);font-weight:700}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 </style>
 <section id="v-plan2" class="view band" style="padding-top:0"><div class="wrap">
@@ -141,6 +175,17 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tr.sel{background:
     <p class="mute small" style="margin-top:0">Net value per person in dollars (what the ski days are worth to you minus cash and travel-time cost) under each snow scenario. Click a row for its forecast and costs. <span class="sim">Simulated data</span></p>
     <div class="scroll"><table class="stack" id="tbl"></table></div>
     <div class="detail" id="detail"></div>
+  </div>
+  <div class="card" style="margin-top:24px" id="bowCard">
+    <h3>Book now or wait for the forecast?</h3>
+    <p class="mute small" style="margin-top:0" id="bowSub"></p>
+    <div class="bowctl ctl">
+      <div><label for="bowPrem">Price rise if you wait <span class="val" id="bowPremV"></span></label><input type="range" id="bowPrem" min="0" max="60" step="5" value="25"><div class="hint">On flights and lodging, booking about a week out.</div></div>
+      <div><label for="bowAcc">Forecast accuracy <span class="val" id="bowAccV"></span></label><input type="range" id="bowAcc" min="35" max="100" step="5" value="70"><div class="hint">How often a 7-day forecast calls Dry, Normal or Dump right. 100% = perfect information.</div></div>
+    </div>
+    <div class="verdict" id="bowVerdict"></div>
+    <div class="tree" id="bowTree"></div>
+    <div class="bowstats" id="bowStats"></div>
   </div>
   <div class="card" style="margin-top:24px">
     <h3>How the El Niño outlook changes the answer</h3>
@@ -166,7 +211,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tr.sel{background:
     <input type="range" id="sBudget" min="500" max="6000" step="100" value="3500">
     <label for="gap">Minimum weeks between trips <span class="val" id="gapV"></span></label>
     <input type="range" id="gap" min="1" max="6" value="3">
-    <div class="hint">Skier type, trip length, ONI and other settings come from the Plan a trip tab. The whole season (Dec 17 to Mar 25) is considered.</div>
+    <div class="hint">Skier type, trip length, ONI, resort filters and other settings come from the Plan a trip tab. The whole season (Dec 17 to Mar 25) is considered.</div>
   </form>
   <div>
     <h2 id="seasonHead">Your best season</h2>
@@ -465,13 +510,19 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tr.sel{background:
     const hol = holidayWeight(startDay, days);
     const nights = days;
     let travel;
-    if (r.mode === "fly") travel = r.fare * (1 + 0.35 * hol) + (r.car * (days + 1)) / s.group;
-    else travel = (r.miles * 2 * s.gasPerMile) / s.group;
+    // a real fare the user entered (for this trip's dates, else for the resort) replaces the simulated estimate
+    let flight = 0, fareSource = "none";
+    if (r.mode === "fly") {
+      const f = s.fares ? (s.fares[r.id + "@" + startDay] ?? s.fares[r.id]) : undefined;
+      if (f != null && f > 0) { flight = f; fareSource = s.fares[r.id + "@" + startDay] != null ? "trip" : "resort"; }
+      else { flight = r.fare * (1 + 0.35 * hol); fareSource = "estimate"; }
+      travel = flight + (r.car * (days + 1)) / s.group;
+    } else travel = (r.miles * 2 * s.gasPerMile) / s.group;
     const lodging = r.lodge * nights * (1 + 0.3 * hol);
     const food = s.foodPerDay * (days + 1);
     const lift = r.ikonDays > 0 && days > r.ikonDays ? (days - r.ikonDays) * 180 : 0;
     const time = 2 * r.hrs * s.timeValue;
-    return { travel, lodging, food, lift, time, cash: travel + lodging + food + lift, total: travel + lodging + food + lift + time, hol };
+    return { travel, flight, fareSource, lodging, food, lift, time, cash: travel + lodging + food + lift, total: travel + lodging + food + lift + time, hol };
   }
 
   function evaluateTrip(models, r, startDay, s) {
@@ -571,7 +622,40 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tr.sel{background:
     return { ...best, cash: best.set.reduce((t, a) => t + a.cost.cash, 0), candidates: cands.length, nodes };
   }
 
-  const api = { RESORTS, ONI_HISTORY, SCENARIOS, PROFILES, SEASON_WEEKS, simulateHistory, fitModels, forecastTrip, tripCost, evaluateTrip, decide, planSeason, tripStartDays, dayToDate, fmtDate, holidayWeight, shape, ols, normCdf };
+
+  // Book now vs wait for a short-range forecast (Module 1: decision tree, EVPI / value of imperfect information).
+  // Waiting raises flight + lodging cost by `premium` (fraction). The forecast names Dry/Normal/Dump and is right
+  // with probability `accuracy` (wrong answers split evenly). After the forecast the skier goes or stays home (payoff 0).
+  function bookOrWait(a, premium, accuracy) {
+    const ids = SCENARIOS.map(x => x.id), p = ids.map(k => a.forecast.p[k]);
+    const extra = premium * ((a.cost.flight || 0) + a.cost.lodging);
+    const now = ids.map(k => a.payoff[k]);
+    const wait = now.map(v => v - extra);
+    const emvNow = p.reduce((t, pi, i) => t + pi * now[i], 0);
+    const bookNow = Math.max(0, emvNow); // booking now still allows choosing not to go at all
+    const like = (f, s) => (f === s ? accuracy : (1 - accuracy) / 2);
+    const branches = ids.map((fid, f) => {
+      const pf = p.reduce((t, pi, s) => t + pi * like(f, s), 0);
+      const post = p.map((pi, s) => (pf > 0 ? (pi * like(f, s)) / pf : 0));
+      const evGo = post.reduce((t, q, s) => t + q * wait[s], 0);
+      return { forecast: fid, prob: pf, post, evGo, go: evGo > 0, value: Math.max(0, evGo) };
+    });
+    const evWait = branches.reduce((t, b) => t + b.prob * b.value, 0);
+    const evPerfectNoPremium = p.reduce((t, pi, i) => t + pi * Math.max(0, now[i]), 0);
+    const evpi = evPerfectNoPremium - bookNow;
+    // value of this (imperfect) forecast before the price increase
+    const evForecastNoPremium = ids.reduce((t, fid, f) => {
+      const pf = p.reduce((u, pi, s) => u + pi * like(f, s), 0);
+      const ev = p.reduce((u, pi, s) => u + (pf > 0 ? (pi * like(f, s)) / pf : 0) * now[s], 0);
+      return t + pf * Math.max(0, ev);
+    }, 0);
+    const evsi = evForecastNoPremium - bookNow;
+    const base = (a.cost.flight || 0) + a.cost.lodging;
+    const breakEven = base > 0 ? Math.max(0, evsi) / base : 0; // premium at which waiting stops paying
+    return { emvNow, bookNow, evWait, extra, evpi, evsi, breakEven, branches, wait, decision: evWait > bookNow ? "wait" : "book" };
+  }
+
+  const api = { RESORTS, ONI_HISTORY, SCENARIOS, PROFILES, SEASON_WEEKS, simulateHistory, fitModels, forecastTrip, tripCost, evaluateTrip, decide, planSeason, bookOrWait, tripStartDays, dayToDate, fmtDate, holidayWeight, shape, ols, normCdf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PowderPick = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -595,7 +679,40 @@ let selKey = null, lastD = null;
 const fromSel = $("from"), toSel = $("to");
 fromSel.innerHTML = toSel.innerHTML = starts.map(d => `<option value="${d}">${P.fmtDate(d)}</option>`).join("");
 fromSel.value = 37; toSel.value = 58; // Jan 7 – Jan 28
-$("excl").innerHTML = P.RESORTS.map(r => `<label><input type="checkbox" value="${r.id}"> ${r.name}</label>`).join("");
+$("excl").innerHTML = P.RESORTS.map(r => `<label data-r="${r.id}"><input type="checkbox" value="${r.id}" checked> ${r.name}</label>`).join("");
+// ---- real airfares entered by the user (persisted per browser)
+let fares = {};
+try { fares = JSON.parse(localStorage.getItem("powderpick.fares.v1") || "{}") || {}; } catch (e) { fares = {}; }
+function saveFares() { try { localStorage.setItem("powderpick.fares.v1", JSON.stringify(fares)); } catch (e) {} }
+function setFare(k, v) { const n = Math.round(+v); if (v === "" || !(n > 0)) delete fares[k]; else fares[k] = n; saveFares(); }
+const FLY = P.RESORTS.filter(r => r.mode === "fly");
+$("fareList").innerHTML = FLY.map(r => `<div class="frow"><label for="fare-${r.id}" style="margin:0;font-weight:500">${r.name} <span class="mute">(${r.airport})</span></label><input type="number" min="0" step="1" inputmode="numeric" id="fare-${r.id}" data-fare="${r.id}" placeholder="~$${r.fare}" value="${fares[r.id] ?? ""}"></div>`).join("");
+function fareSummary() { const n = Object.keys(fares).length; $("fareSum").textContent = n ? `Real airfares (${n} entered)` : "Real airfares"; }
+$("fareList").addEventListener("change", e => { const k = e.target.dataset.fare; if (!k) return; setFare(k, e.target.value); renderPlan(); });
+$("fareClear").addEventListener("click", () => { fares = {}; saveFares(); document.querySelectorAll("#fareList input").forEach(x => x.value = ""); renderPlan(); });
+const iso = d => P.dayToDate(d).toISOString().slice(0, 10);
+const gfLink = (r, start, days) => "https://www.google.com/travel/flights?q=" + encodeURIComponent(`Flights from DTW to ${r.airport} on ${iso(start - 1)} through ${iso(start + days - 1)}`);
+const REGIONS = [...new Set(P.RESORTS.map(r => r.region))];
+$("fRegion").innerHTML = REGIONS.map(g => `<label><input type="checkbox" value="${g}" checked>${g}</label>`).join("");
+// resorts passing the filters (region, travel mode, Ikon access, travel time, terrain) and still ticked
+function filteredOut() {
+  const regs = new Set([...document.querySelectorAll("#fRegion input:checked")].map(x => x.value));
+  const mode = $("fMode").value, ikon = $("fIkon").value, hrs = +$("fHrs").value, exp = +$("fExp").value;
+  const out = [];
+  for (const r of P.RESORTS) {
+    const passes = regs.has(r.region) && (mode === "all" || r.mode === mode) && (ikon === "all" || r.ikonDays === 0) && (hrs >= 10 || r.hrs <= hrs) && r.expert >= exp;
+    const lab = document.querySelector(`#excl label[data-r="${r.id}"]`); lab.classList.toggle("off", !passes);
+    const ticked = lab.querySelector("input").checked;
+    if (!passes || !ticked) out.push(r.id);
+  }
+  $("fHrsV").textContent = hrs >= 10 ? "Any" : hrs + " hrs"; $("fExpV").textContent = exp <= 1 ? "Any" : exp + "/10 or more";
+  $("fCount").textContent = `${P.RESORTS.length - out.length} of ${P.RESORTS.length} shown`;
+  return out;
+}
+$("fReset").addEventListener("click", () => {
+  document.querySelectorAll("#fRegion input, #excl input").forEach(x => x.checked = true);
+  $("fMode").value = "all"; $("fIkon").value = "all"; $("fHrs").value = 10; $("fExp").value = 1; renderPlan();
+});
 $("mRes").innerHTML = P.RESORTS.map(r => `<option value="${r.id}">${r.name}, ${r.loc}</option>`).join("");
 
 function settings() {
@@ -604,7 +721,7 @@ function settings() {
     profile: $("profile").value, days: +$("days").value, oni: +$("oni").value, budget: +$("budget").value,
     dayValue: +$("dayValue").value, group: Math.max(1, +$("group").value || 1), timeValue: Math.max(0, +$("timeValue").value || 0),
     gasPerMile: 0.18, foodPerDay: 45, windowStart: a, windowEnd: b,
-    exclude: [...document.querySelectorAll("#excl input:checked")].map(x => x.value),
+    exclude: filteredOut(), fares,
   };
 }
 const key = a => a.resort.id + "@" + a.startDay;
@@ -614,15 +731,16 @@ function renderPlan() {
   const s = settings();
   $("daysV").textContent = s.days + " days"; $("budgetV").textContent = fmt$(s.budget);
   $("oniV").textContent = (s.oni > 0 ? "+" : "") + s.oni.toFixed(1); $("dayValueV").textContent = fmt$(s.dayValue);
+  fareSummary();
   const D = P.decide(models, s); lastD = D;
   const top = D.picks.emv;
   if (!top) {
-    $("ticket").innerHTML = `<div class="card"><h2>No trip fits</h2><p>Nothing in this window fits a ${fmt$(s.budget)} budget. Raise the budget, shorten the trip or widen the dates.</p></div>`;
-    $("crit").innerHTML = ""; $("tbl").innerHTML = ""; $("detail").innerHTML = ""; $("ensoNote").textContent = ""; drawSens(s, []); return;
+    $("ticket").innerHTML = `<div class="card"><h2>No trip fits</h2><p>${s.exclude.length === P.RESORTS.length ? "Your resort filters leave no resorts. Loosen them or reset them." : `Nothing in this window fits a ${fmt$(s.budget)} budget with these resort filters. Raise the budget, shorten the trip, widen the dates or loosen the filters.`}</p></div>`;
+    $("crit").innerHTML = ""; $("tbl").innerHTML = ""; $("detail").innerHTML = ""; renderBow(s, null); $("ensoNote").textContent = ""; drawSens(s, []); return;
   }
   const f = top.forecast;
   $("ticket").innerHTML = `<div class="ticket"><div class="main">
-      <div class="k">Best expected value · ${P.PROFILES[s.profile].label}</div>
+      <div class="k">${top.emv < 0 ? "Best of these, but the expected value is negative: likely not worth the trip" : "Best expected value"} · ${P.PROFILES[s.profile].label}</div>
       <h2>${top.resort.name}</h2>
       <div class="cond" style="font-size:22px">${range(top, s)} · ${top.resort.region}</div>
       <div class="pbar">${P.SCENARIOS.map(sc => `<span style="width:${f.p[sc.id] * 100}%;background:${SC_COL[sc.id]}" title="${sc.label}: ${sc.desc}">${f.p[sc.id] > .12 ? sc.label + " " + pct(f.p[sc.id]) : ""}</span>`).join("")}</div>
@@ -654,30 +772,57 @@ function renderPlan() {
   $("tbl").innerHTML = `<thead><tr><th>Trip</th><th class="n">P(dry/normal/dump)</th><th class="n">Dry</th><th class="n">Normal</th><th class="n">Dump</th><th class="n">EMV</th><th class="n">Max regret</th><th class="n">Cash cost</th></tr></thead><tbody>` +
     rows.map(a => `<tr data-k="${key(a)}" class="${key(a) === selKey ? "sel" : ""}" tabindex="0"><td><b>${a.resort.name}</b> <span class="mute small">${P.fmtDate(a.startDay)}</span><br>${tags(a)}</td><td class="n">${P.SCENARIOS.map(sc => pct(a.forecast.p[sc.id])).join(" / ")}</td>` +
       P.SCENARIOS.map(sc => `<td class="n ${a.payoff[sc.id] < 0 ? "neg" : ""}">${fmt$(a.payoff[sc.id])}</td>`).join("") +
-      `<td class="n"><b>${fmt$(a.emv)}</b></td><td class="n">${fmt$(a.maxRegret)}</td><td class="n">${fmt$(a.cost.cash)}</td></tr>`).join("") + "</tbody>";
+      `<td class="n"><b>${fmt$(a.emv)}</b></td><td class="n">${fmt$(a.maxRegret)}</td><td class="n">${fmt$(a.cost.cash)}${a.cost.fareSource === "trip" || a.cost.fareSource === "resort" ? '<br><span class="rf">real fare</span>' : ""}</td></tr>`).join("") + "</tbody>";
   renderDetail(s, D);
   drawSens(s, now.slice(0, 6).map(a => a.resort));
 }
 
 function renderDetail(s, D) {
-  const a = D.alts.find(x => key(x) === selKey); if (!a) { $("detail").innerHTML = ""; return; }
+  const a = D.alts.find(x => key(x) === selKey); renderBow(s, a); if (!a) { $("detail").innerHTML = ""; return; }
   const f = a.forecast, c = a.cost;
   $("detail").innerHTML = `<div><h3>${a.resort.name}, ${range(a, s)}</h3>
     <p class="small mute" style="margin-top:0">Median weekly snowfall forecast ${f.weeklyMedian.toFixed(1)} in. (log-scale mean ${f.mu.toFixed(2)}, sd ${f.sd.toFixed(2)}). ${c.hol ? "Holiday or spring-break dates: higher crowds, fares and lodging." : ""}</p>
     <table class="stack"><thead><tr><th>Scenario</th><th class="n">Probability</th><th class="n">Snow in window</th><th class="n">Crowds</th><th class="n">Payoff</th></tr></thead><tbody style="cursor:default">` +
     P.SCENARIOS.map(sc => `<tr><td><b style="color:${SC_COL[sc.id]}">${sc.label}</b> <span class="mute small">${sc.desc}</span></td><td class="n">${pct(f.p[sc.id])}</td><td class="n">${f.snowIn[sc.id].toFixed(0)} in.</td><td class="n">${Math.round(a.crowd[sc.id])}/100</td><td class="n">${fmt$(a.payoff[sc.id])}</td></tr>`).join("") +
     `</tbody></table></div><div><h3>Cost per person</h3><table><tbody style="cursor:default">
-    <tr><td>${a.resort.mode === "fly" ? `Flight DTW–${a.resort.airport} + car share` : `Gas, ${a.resort.miles} mi each way, shared`}</td><td class="n">${fmt$(c.travel)}</td></tr>
+    ${a.resort.mode === "fly" ? `<tr><td>Flight DTW–${a.resort.airport} <span class="mute small">(${c.fareSource === "trip" ? "your fare for these dates" : c.fareSource === "resort" ? "your fare for this resort" : "simulated estimate"})</span></td><td class="n">${fmt$(c.flight)}</td></tr>
+    <tr><td>Rental car, shared ${s.group} ways</td><td class="n">${fmt$(c.travel - c.flight)}</td></tr>` : `<tr><td>Gas, ${a.resort.miles} mi each way, shared</td><td class="n">${fmt$(c.travel)}</td></tr>`}
     <tr><td>Lodging, ${s.days} nights</td><td class="n">${fmt$(c.lodging)}</td></tr><tr><td>Food</td><td class="n">${fmt$(c.food)}</td></tr>
     <tr><td>Lift tickets</td><td class="n">${c.lift ? fmt$(c.lift) : "Ikon"}</td></tr>
     <tr><td><b>Cash total</b></td><td class="n"><b>${fmt$(c.cash)}</b></td></tr>
     <tr><td class="mute">Travel time, ${(2 * a.resort.hrs).toFixed(0)} hrs at $${s.timeValue}/hr</td><td class="n mute">${fmt$(c.time)}</td></tr></tbody></table>
-    <p class="hint">Fares and lodging are simulated estimates.</p></div>`;
+    ${a.resort.mode === "fly" ? `<div class="tripfare"><a class="gf" href="${gfLink(a.resort, a.startDay, s.days)}" target="_blank" rel="noopener">Check Google Flights</a>
+      <label for="tripFare" class="small" style="margin:0">Real fare for these dates</label>
+      <input type="number" min="0" step="1" inputmode="numeric" id="tripFare" data-k="${a.resort.id}@${a.startDay}" placeholder="${fmt$(c.flight)}" value="${fares[a.resort.id + "@" + a.startDay] ?? ""}"></div>
+      <p class="hint">Searches DTW to ${a.resort.airport}, leaving ${P.fmtDate(a.startDay - 1)} and returning ${P.fmtDate(a.startDay + s.days - 1)}. Lodging is a simulated estimate.</p>` : `<p class="hint">Lodging is a simulated estimate.</p>`}</div>`;
 }
 $("tbl").addEventListener("click", e => { const tr = e.target.closest("tr[data-k]"); if (!tr) return; selKey = tr.dataset.k;
   document.querySelectorAll("#tbl tr.sel").forEach(x => x.classList.remove("sel")); tr.classList.add("sel"); renderDetail(settings(), lastD); });
+$("detail").addEventListener("change", e => { if (e.target.id !== "tripFare") return; setFare(e.target.dataset.k, e.target.value); renderPlan(); });
 $("tbl").addEventListener("keydown", e => { if (e.key === "Enter") e.target.closest("tr[data-k]")?.click(); });
 
+
+// --- book now or wait (decision tree with imperfect information)
+function renderBow(s, a) {
+  const prem = +$("bowPrem").value / 100, acc = +$("bowAcc").value / 100;
+  $("bowPremV").textContent = Math.round(prem * 100) + "%"; $("bowAccV").textContent = Math.round(acc * 100) + "%";
+  if (!a) { $("bowCard").hidden = true; return; } $("bowCard").hidden = false;
+  const r = P.bookOrWait(a, prem, acc), lab = { dry: "Dry", normal: "Normal", dump: "Dump" };
+  $("bowSub").textContent = `For the trip selected in the table: ${a.resort.name}, ${range(a, s)}. Click another row to analyse it.`;
+  const verdict = r.bookNow <= 0 && r.evWait <= 0 ? `<b>Skip this trip</b>Its expected value is negative whether you book now or wait.`
+    : r.decision === "wait" ? `<b>Wait for the forecast</b>Waiting is worth ${fmt$(r.evWait)} against ${fmt$(r.bookNow)} for booking now${r.extra > 0 ? `, even after the ${fmt$(r.extra)} price rise` : ""}.`
+    : `<b>Book now</b>Booking now is worth ${fmt$(r.bookNow)}; waiting is worth ${fmt$(r.evWait)}${r.extra > 0 ? ` after the ${fmt$(r.extra)} price rise` : ""}.`;
+  $("bowVerdict").innerHTML = verdict;
+  const ids = P.SCENARIOS.map(x => x.id);
+  $("bowTree").innerHTML = `<div class="node ${r.decision === "book" && r.bookNow > 0 ? "win" : ""}"><h4>Book now</h4><div class="ev">Expected value <b class="num">${fmt$(r.bookNow)}</b></div>
+      <table><tbody style="cursor:default">${ids.map(k => `<tr><td>${lab[k]} week</td><td class="n">${pct(a.forecast.p[k])}</td><td class="n">${fmt$(a.payoff[k])}</td></tr>`).join("")}</tbody></table></div>
+    <div class="node ${r.decision === "wait" ? "win" : ""}"><h4>Wait, then decide</h4><div class="ev">Expected value <b class="num">${fmt$(r.evWait)}</b> · prices up ${fmt$(r.extra)}</div>
+      <table><thead><tr><th>Forecast says</th><th class="n">Chance</th><th class="n">EV if you go</th><th>Then</th></tr></thead><tbody style="cursor:default">${r.branches.map(b => `<tr><td>${lab[b.forecast]}</td><td class="n">${pct(b.prob)}</td><td class="n">${fmt$(b.evGo)}</td><td>${b.go ? '<span class="go">Go</span>' : '<span class="stay">Stay home</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  $("bowStats").innerHTML = `<div><b class="num">${fmt$(r.evpi)}</b>Most a perfect forecast could be worth (EVPI)</div>
+    <div><b class="num">${fmt$(r.evsi)}</b>What this ${Math.round(acc * 100)}%-accurate forecast is worth, before price rises</div>
+    <div><b class="num">${(r.breakEven * 100).toFixed(0)}%</b>Price rise at which waiting stops paying</div>`;
+}
+["bowPrem", "bowAcc"].forEach(id => $(id).addEventListener("input", () => { const a = lastD && lastD.alts.find(x => key(x) === selKey); renderBow(settings(), a); }));
 // --- sensitivity chart (SVG)
 let sensData = null;
 function drawSens(s, resorts) {
